@@ -165,7 +165,7 @@ The following tables were created in Azure SQL Database:
 
 | Component | Count |
 |---|---:|
-| Linked Services | 3 |
+| Linked Services | 2 |
 | Datasets | 8 |
 | Pipelines | 3 |
 | Mapping Data Flows | 2 |
