@@ -2,11 +2,11 @@
 
 ## Project Overview
 
-ShopEasy2024 is an Azure Data Engineering project focused on loading, cleaning, transforming, and storing e-commerce data using Microsoft Azure services.
+ShopEasy2024 is an end-to-end Azure Data Engineering project focused on loading, cleaning, transforming, and storing e-commerce data using Microsoft Azure services.
 
-The project uses customer, product, order, and return data stored in CSV files. Azure Blob Storage is used to store the source data, Azure Data Factory is used to build data pipelines and perform transformations, and Azure SQL Database is used to store the processed data in structured tables.
+The project uses customer, product, order, and return data stored in CSV files. Azure Blob Storage is used to store the source files, Azure Data Factory (ADF) is used to build data pipelines and perform data transformations, and Azure SQL Database is used to store the processed data in structured tables.
 
-The main objective is to automate data movement, perform basic data cleaning, and load the data into the required database tables.
+The main objective is to automate data movement, clean and transform order data, and load the processed records into the final database tables.
 
 ## Technologies Used
 
@@ -16,29 +16,37 @@ The main objective is to automate data movement, perform basic data cleaning, an
 - Azure SQL Database
 - SQL Server Management Studio (SSMS)
 - GitHub
+- SQL
 - CSV Files
+
+## Project Architecture
+
+The project follows this data processing flow:
+
+**CSV Files → Azure Blob Storage → Azure Data Factory → Data Cleaning & Transformation → Azure SQL Database → SSMS**
 
 ## Source Data
 
-The project uses the following source CSV files:
+The project uses the following six CSV files:
 
-| File | Description |
+| File Name | Description |
 |---|---|
 | customers.csv | Customer information |
 | products.csv | Product details |
-| orders_jan2024.csv | January 2024 orders |
-| orders_feb2024.csv | February 2024 orders |
-| orders_mar2024.csv | March 2024 orders |
+| orders_jan2024.csv | January 2024 order records |
+| orders_feb2024.csv | February 2024 order records |
+| orders_mar2024.csv | March 2024 order records |
 | returns.csv | Product return information |
 
-## Azure Resources
+## Azure Resource Setup
 
 The following Azure resources were created:
 
 - Resource Group
 - Azure Blob Storage Account
-- Blob Container for storing raw source files
-- Azure SQL Database and SQL Server
+- Blob Container for storing raw CSV files
+- Azure SQL Database
+- SQL Server
 - Azure Data Factory
 
 ### Naming Convention
@@ -49,95 +57,136 @@ The following naming conventions were followed:
 - Data Warehouse: `dw`
 - Resource Group: `rg`
 
-## Project Workflow
+## Project Implementation
 
-### 1. Data Storage
+### 1. Data Storage – Azure Blob Storage
 
+- Created an Azure Resource Group.
 - Created an Azure Blob Storage account.
-- Created a container to store raw CSV files.
-- Uploaded customer, product, order, and return data into Blob Storage.
+- Created a container to store raw source data.
+- Uploaded customer, product, order, and return CSV files into Blob Storage.
 
-### 2. Database Setup
+### 2. Database Setup – Azure SQL Database
 
 - Created an Azure SQL Database and SQL Server.
-- Configured database connectivity.
+- Configured server connectivity and authentication.
 - Connected to the database using SQL Server Management Studio (SSMS).
-- Created the required database tables.
+- Created the following database tables:
+  - `dim_customer`
+  - `dim_product`
+  - `fact_orders`
+  - `fact_return`
 
 ### 3. Azure Data Factory Setup
 
-- Created and launched Azure Data Factory.
-- Configured the following linked services:
+- Created an Azure Data Factory instance.
+- Configured three linked services:
   - Azure Blob Storage
   - Azure SQL Database
   - GitHub
-- Created 8 datasets to connect the source CSV files and SQL database tables.
+- Created 8 datasets:
+  - 4 datasets for CSV source files in Azure Blob Storage.
+  - 4 datasets for destination tables in Azure SQL Database.
 
-### 4. Pipeline Creation – Dimension Loading
+### 4. Dimension Data Loading – PL_load_dimentions
 
-Created a pipeline named `PL_load_dimension` to load customer and product data from Blob Storage into Azure SQL Database.
+Created a pipeline named `PL_load_dimentions` to load customer and product data from Azure Blob Storage into Azure SQL Database.
 
 Activities performed:
 
-- Created Copy Data activities for customer and product data.
+- Added Copy Data activities for customer and product data.
 - Configured source and destination datasets.
-- Used table truncation before loading customer data.
+- Applied table truncation before loading customer data.
 - Imported source and destination schemas.
 - Configured column mapping.
-- Connected activities using the On Success dependency.
+- Connected activities using On Success dependencies.
 - Validated and debugged the pipeline.
 
-### 5. Data Flow – Order Transformation
+### 5. Order Data Cleaning – DF_clean_orders
 
-Created a Mapping Data Flow named `DF_Clean_order` to clean and transform order data.
+Created a Mapping Data Flow named `DF_clean_orders` to clean the source order data.
 
-The data flow includes the following transformations:
+Activities performed:
 
-- **Source:** Connected to the order CSV files stored in Blob Storage.
-- **Wildcard Path:** Used a wildcard path to read the 2024 order files.
-- **Cast:** Changed column data types into the required formats.
-- **Filter:** Applied filter conditions to the source data.
-- **Derived Column:** Created additional columns using expressions.
-- **Select:** Selected the required columns for the output.
-- **Sink:** Loaded the transformed order data into the Azure SQL Database.
+- Configured the Blob Storage source dataset.
+- Used wildcard paths to read the 2024 order CSV files.
+- Applied Cast transformation to change column data types.
+- Applied Filter transformation to filter records.
+- Used Select transformation to select the required columns.
+- Used Data Preview to check the transformation output.
 
-Data Flow Debug was enabled to preview and test the transformations.
+### 6. Order Data Enrichment – DF_enrich_orders
 
-### 6. Order Transformation Pipeline
+Created another Mapping Data Flow named `DF_enrich_orders` to enrich the order data.
 
-Created another pipeline named `PL_transformation_orders` to execute the order transformation process.
+Activities performed:
 
-The pipeline uses the Mapping Data Flow to process the source order data and load the transformed records into the SQL destination.
+- Applied Derived Column transformation.
+- Created additional calculated columns using expressions.
+- Configured the required columns for the next processing step.
+- Checked the transformed output using Data Preview.
 
-## Azure Data Factory Components
+### 7. Order Transformation Pipeline – PL_transform_orders
 
-| Component | Count |
-|---|---:|
-| Linked Services | 3 |
-| Datasets | 8 |
-| Pipelines | 2 |
-| Mapping Data Flows | 1 |
+Created a pipeline named `PL_transform_orders` to execute the order transformation process.
+
+- Configured the required Mapping Data Flow activities.
+- Connected the transformation workflow.
+- Configured the destination dataset.
+- Validated and debugged the pipeline.
+
+### 8. Master Pipeline – PL_master_shopeasy
+
+Created a master pipeline named `PL_master_shopeasy` to manage the overall project execution.
+
+- Configured the required pipeline activities.
+- Organized the data loading and transformation workflow.
+- Executed the pipeline to process the project data.
+
+### 9. Final Data Loading and Validation
+
+- Loaded the processed data into the final destination tables in Azure SQL Database.
+- Executed the pipeline workflow.
+- Connected to Azure SQL Database through SSMS.
+- Verified the loaded data in the database tables.
 
 ## Database Tables
 
 The following tables were created in Azure SQL Database:
 
-- `dim_customer`
-- `dim_product`
-- `fact_orders`
-- `fact_return`
+| Table Name | Description |
+|---|---|
+| `dim_customer` | Stores customer information |
+| `dim_product` | Stores product information |
+| `fact_orders` | Stores order transaction data |
+| `fact_return` | Stores product return information |
+
+## Azure Data Factory Components Summary
+
+| Component | Count |
+|---|---:|
+| Linked Services | 3 |
+| Datasets | 8 |
+| Pipelines | 3 |
+| Mapping Data Flows | 2 |
 
 ## Key Learning Outcomes
 
-- Working with Azure Blob Storage for CSV data storage.
-- Creating and configuring Azure Data Factory linked services.
-- Creating datasets for source and destination connections.
+Through this project, I gained practical experience in:
+
+- Creating and configuring Azure resources.
+- Storing raw CSV files in Azure Blob Storage.
+- Connecting Azure services using Linked Services.
+- Creating source and destination datasets in ADF.
 - Building pipelines using Copy Data activities.
-- Performing data transformations using Mapping Data Flows.
-- Using Cast, Filter, Derived Column, and Select transformations.
-- Configuring source-to-sink mapping.
+- Performing data cleaning and transformation using Mapping Data Flows.
+- Using Cast, Filter, Select, and Derived Column transformations.
+- Working with wildcard paths for multiple source files.
+- Configuring source-to-destination column mapping.
+- Orchestrating pipeline execution.
 - Loading data into Azure SQL Database.
-- Validating and debugging Azure Data Factory pipelines.
+- Connecting and validating database tables using SSMS.
+
 
 ## Author
 
